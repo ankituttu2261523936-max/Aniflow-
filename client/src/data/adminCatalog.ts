@@ -5,6 +5,8 @@ export type ManagedAnime = Anime & {
   episodeNumber: number;
   episodeName: string;
   poster?: string;
+  folderKey?: string;
+  videoFiles?: string[];
   source: "demo" | "uploaded";
 };
 
@@ -17,6 +19,8 @@ function asManaged(item: Anime, index: number): ManagedAnime {
     episodeNumber: item.episodes,
     episodeName: item.subtitle,
     poster: item.art,
+    folderKey: item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+    videoFiles: [],
     source: "demo",
     id: `${item.id}-${index}`,
   };

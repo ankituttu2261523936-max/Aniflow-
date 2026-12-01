@@ -2127,3 +2127,50 @@ a {
     gap: 8px;
   }
 }
+/* Keep native file inputs visible: transparent overlays are unreliable in Android WebViews. */
+.file-drop input[type="file"] {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 4px;
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: 10px;
+}
+.file-drop input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 7px 9px;
+  color: #20132d;
+  background: #c8a9ff;
+  border: 0;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.video-drop {
+  color: #a8d9d0 !important;
+  border-color: rgba(117, 202, 169, 0.3);
+  background: rgba(117, 202, 169, 0.05);
+}
+.selected-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  color: #84d8bb;
+  background: rgba(117, 202, 169, 0.08);
+  border: 1px solid rgba(117, 202, 169, 0.18);
+  border-radius: 6px;
+  font-size: 10px;
+}
+.selected-file small {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.36);
+  font-size: 9px;
+}

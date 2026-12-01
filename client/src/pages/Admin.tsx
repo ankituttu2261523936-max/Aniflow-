@@ -18,6 +18,7 @@ import {
   Trash2,
   Upload,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { Link } from "wouter";
@@ -45,6 +46,8 @@ type AnimeForm = {
   posterUrl: string;
   genre: string;
   dubbed: boolean;
+  folderKey: string;
+  videoFileName: string;
 };
 
 const emptyForm: AnimeForm = {
@@ -55,6 +58,8 @@ const emptyForm: AnimeForm = {
   posterUrl: "",
   genre: "Action",
   dubbed: false,
+  folderKey: "",
+  videoFileName: "",
 };
 
 export default function Admin() {
@@ -325,6 +330,7 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
   const [form, setForm] = useState<AnimeForm>(emptyForm);
   const [query, setQuery] = useState("");
   const [posterPreview, setPosterPreview] = useState("");
+  const [selectedAnimeId, setSelectedAnimeId] = useState("new");
   const [message, setMessage] = useState("");
   const filtered = useMemo(
     () =>
@@ -349,11 +355,43 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
     };
     reader.readAsDataURL(file);
   };
+  const handleVideoFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setForm(current => ({ ...current, videoFileName: file.name }));
+    setMessage(`Video selected: ${file.name}`);
+  };
+  const handleAnimeFolderChange = (animeId: string) => {
+    setSelectedAnimeId(animeId);
+    if (animeId === "new") {
+      setForm(current => ({ ...current, name: "", folderKey: "" }));
+      return;
+    }
+    const existing = catalog.find(item => item.id === animeId);
+    if (existing) {
+      setForm(current => ({ ...current, name: existing.title, folderKey: existing.folderKey || existing.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") }));
+    }
+  };
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (!form.name.trim() || !form.episodeName.trim()) {
       setMessage("Anime name aur episode name bharna zaroori hai.");
       return;
+    }
+    const episodeNumber = Number(form.episodeNumber) || 1;
+    const seasonNumber = Number(form.seasonNumber) || 1;
+    const folderKey = form.folderKey || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const videoPath = form.videoFileName ? `${folderKey}/season-${String(seasonNumber).padStart(2, "0")}/episodes/episode-${String(episodeNumber).padStart(2, "0")}-${form.videoFileName}` : "";
+    if (selectedAnimeId !== "new") {
+      const existing = catalog.find(item => item.id === selectedAnimeId);
+      if (existing) {
+        const updated = { ...existing, seasonNumber, episodeNumber, episodeName: form.episodeName.trim(), subtitle: `Episode ${episodeNumber} · ${form.episodeName.trim()}`, episodes: Math.max(existing.episodes, episodeNumber), poster: form.posterUrl || existing.poster, art: form.posterUrl || existing.art, folderKey, videoFiles: [...(existing.videoFiles || []), ...(videoPath ? [videoPath] : [])] };
+        updateCatalog(catalog.map(item => item.id === existing.id ? updated : item));
+        setForm({ ...emptyForm, name: existing.title, folderKey });
+        setPosterPreview("");
+        setMessage(`Episode ${episodeNumber} isi folder mein save ho gaya: ${folderKey}/season-${String(seasonNumber).padStart(2, "0")}/episodes/`);
+        return;
+      }
     }
     const id = `${form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now()}`;
     const newAnime: ManagedAnime = {
@@ -363,23 +401,26 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       genre: form.genre,
       year: "2026",
       rating: "New",
-      episodes: Number(form.episodeNumber) || 1,
+      episodes: episodeNumber,
       art:
         form.posterUrl ||
         "https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=900&q=80",
       tone: "#7656b2",
       badge: form.dubbed ? "HINDI" : "NEW",
       dubbed: form.dubbed,
-      seasonNumber: Number(form.seasonNumber) || 1,
-      episodeNumber: Number(form.episodeNumber) || 1,
+      seasonNumber,
+      episodeNumber,
       episodeName: form.episodeName.trim(),
       poster: form.posterUrl,
       source: "uploaded",
+      folderKey,
+      videoFiles: videoPath ? [videoPath] : [],
     };
     updateCatalog([newAnime, ...catalog]);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, name: selectedAnimeId === "new" ? "" : newAnime.title, folderKey: newAnime.folderKey || "" });
+    setSelectedAnimeId(selectedAnimeId === "new" ? "new" : newAnime.id);
     setPosterPreview("");
-    setMessage(`“${newAnime.title}” upload ho gaya.`);
+    setMessage(`“${newAnime.title}” upload ho gaya. Folder: ${newAnime.folderKey}/season-${String(newAnime.seasonNumber).padStart(2, "0")}/episodes/`);
   };
   const deleteOne = (id: string) => {
     const item = catalog.find(entry => entry.id === id);
@@ -428,6 +469,13 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
             </div>
             <Upload size={18} className="text-[#b78cff]" />
           </div>
+          <label>
+            Episode kis anime folder mein jayega?
+            <select value={selectedAnimeId} onChange={event => handleAnimeFolderChange(event.target.value)}>
+              <option value="new">+ New anime folder</option>
+              {catalog.map(item => <option key={item.id} value={item.id}>{item.title} · {item.folderKey || item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}</option>)}
+            </select>
+          </label>
           <label>
             Anime name
             <input
@@ -511,9 +559,10 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
           </label>
           <label className="file-drop">
             <Upload size={18} />
-            <span>Ya poster file choose karein</span>
-            <small>PNG, JPG · demo storage</small>
+            <span>Poster gallery se choose karein</span>
+            <small>Button dabate hi Android gallery/file picker khulega</small>
             <input
+              id="poster-upload"
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={handlePosterFile}
@@ -526,6 +575,18 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
               alt="Poster preview"
             />
           )}
+          <label className="file-drop video-drop">
+            <Video size={18} />
+            <span>Episode video select karein</span>
+            <small>MP4, WebM, HLS-ready source · {form.folderKey || "anime-folder"}/season-{String(Number(form.seasonNumber) || 1).padStart(2, "0")}/episodes/</small>
+            <input
+              id="episode-video-upload"
+              type="file"
+              accept="video/mp4,video/webm,video/*,.m3u8"
+              onChange={handleVideoFile}
+            />
+          </label>
+          {form.videoFileName && <div className="selected-file"><Video size={14} /><span>{form.videoFileName}</span><small>Episode {form.episodeNumber} selected</small></div>}
           <button className="primary-small w-full" type="submit">
             <Plus size={14} /> Upload anime
           </button>
