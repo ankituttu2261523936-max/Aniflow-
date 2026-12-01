@@ -1,14 +1,34 @@
 # AniFlow Live
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+Premium mobile-first anime streaming experience built with React, Express, tRPC, Drizzle and the managed Webdev database.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## Local development
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+```bash
+pnpm install
+pnpm dev
+```
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+The app listens on `PORT` (defaults to `3000`). The managed runtime injects `DATABASE_URL` when the database capability is enabled.
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+## Database
+
+The schema lives in `drizzle/schema.ts`. Apply changes with:
+
+```bash
+pnpm db:push
+```
+
+The application includes fictional seed/demo content in the client so the full experience is testable before real authorized media is uploaded. Replace demo sources with platform-approved MP4/HLS and YouTube Live URLs in the server/admin integration.
+
+## Authentication and administration
+
+Manus OAuth is used by the starter authentication flow. Users with the `admin` role can access protected admin procedures. The demo admin screen can be opened from the homepage to preview workflows; production deployments should enforce the admin route using the existing `adminProcedure` middleware before enabling mutations.
+
+## Media and downloads
+
+Do not upload copyrighted or unauthorized media. Store private media as private object-storage keys and issue short-lived, authorized download URLs from the server. Keep API credentials in environment variables. The UI supports MP4/HLS-compatible player fields and subtitle/audio-track affordances.
+
+## Deployment
+
+The project is configured for the managed Webdev server/database runtime. Build with `pnpm build` and serve with `pnpm start`; the server honors `PORT` and exposes `/api/health`. The public route manifest is at `/manus-routes.json`.

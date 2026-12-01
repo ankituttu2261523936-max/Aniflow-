@@ -1,0 +1,10 @@
+{
+  "routes": [
+    {"path":"/","title":"AniFlow Live — Home"},
+    {"path":"/live","title":"AniFlow Live — Live"},
+    {"path":"/browse","title":"AniFlow Live — Browse"},
+    {"path":"/watch/:id","title":"AniFlow Live — Watch"},
+    {"path":"/admin","title":"AniFlow Live — Admin"},
+    {"path":"/404","title":"AniFlow Live — Not found"}
+  ]
+}
