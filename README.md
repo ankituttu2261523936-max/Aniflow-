@@ -25,6 +25,8 @@ The application includes fictional seed/demo content in the client so the full e
 
 Manus OAuth is used by the starter authentication flow. Users with the `admin` role can access protected admin procedures. The demo admin screen can be opened from the homepage to preview workflows; production deployments should enforce the admin route using the existing `adminProcedure` middleware before enabling mutations.
 
+The admin catalog screen now supports adding anime name, season number, episode number, episode name, genre, Hindi-dubbed state, poster URL, or a local poster file. Each catalog row has its own delete control, and the older seeded demo entries can be removed together. Demo catalog changes persist in browser storage so refreshes keep the current admin workspace.
+
 ## Media and downloads
 
 Do not upload copyrighted or unauthorized media. Store private media as private object-storage keys and issue short-lived, authorized download URLs from the server. Keep API credentials in environment variables. The UI supports MP4/HLS-compatible player fields and subtitle/audio-track affordances.
