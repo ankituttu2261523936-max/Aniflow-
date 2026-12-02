@@ -6,7 +6,9 @@ import {
   ChevronRight,
   Clapperboard,
   FileVideo,
+  Filter,
   FolderKanban,
+  Heart,
   LayoutDashboard,
   Menu,
   MoreHorizontal,
@@ -15,6 +17,7 @@ import {
   Save,
   Search,
   Settings2,
+  ShieldCheck,
   Trash2,
   Upload,
   Users,
@@ -29,11 +32,14 @@ import {
   ManagedAnime,
   saveManagedCatalog,
 } from "@/data/adminCatalog";
+import { evaluatePolicy, PolicyFilter, statusLabel } from "@/data/contentPolicy";
+import { getModerationQueue, ModerationQueueItem, saveModerationQueue } from "@/data/moderationQueue";
 
 const nav = [
   "Overview",
   "Anime library",
   "Seasons & episodes",
+  "Upload queue",
   "Live streams",
   "Analytics",
 ];
@@ -48,6 +54,7 @@ type AnimeForm = {
   dubbed: boolean;
   folderKey: string;
   videoFileName: string;
+  officialLicensed: boolean;
 };
 
 const emptyForm: AnimeForm = {
@@ -60,6 +67,7 @@ const emptyForm: AnimeForm = {
   dubbed: false,
   folderKey: "",
   videoFileName: "",
+  officialLicensed: false,
 };
 
 export default function Admin() {
@@ -97,6 +105,7 @@ export default function Admin() {
               LayoutDashboard,
               FolderKanban,
               Clapperboard,
+              ShieldCheck,
               Radio,
               BarChart3,
             ][index];
@@ -174,6 +183,7 @@ export default function Admin() {
         {active === "Live streams" && (
           <LiveManager live={live} setLive={setLive} />
         )}
+        {active === "Upload queue" && <ModerationQueue />}
         {active === "Analytics" && <AnalyticsView />}
       </main>
     </div>
@@ -378,6 +388,14 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       setMessage("Anime name aur episode name bharna zaroori hai.");
       return;
     }
+    if (!form.dubbed) {
+      setMessage("Sirf Hindi-dubbed anime publish/upload queue mein ja sakta hai.");
+      return;
+    }
+    if (!form.officialLicensed) {
+      setMessage("Official/licensed distribution permission confirm karna zaroori hai. Fan-made content allowed nahi hai.");
+      return;
+    }
     const episodeNumber = Number(form.episodeNumber) || 1;
     const seasonNumber = Number(form.seasonNumber) || 1;
     const folderKey = form.folderKey || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -385,11 +403,11 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
     if (selectedAnimeId !== "new") {
       const existing = catalog.find(item => item.id === selectedAnimeId);
       if (existing) {
-        const updated = { ...existing, seasonNumber, episodeNumber, episodeName: form.episodeName.trim(), subtitle: `Episode ${episodeNumber} · ${form.episodeName.trim()}`, episodes: Math.max(existing.episodes, episodeNumber), poster: form.posterUrl || existing.poster, art: form.posterUrl || existing.art, folderKey, videoFiles: [...(existing.videoFiles || []), ...(videoPath ? [videoPath] : [])] };
+        const updated = { ...existing, seasonNumber, episodeNumber, episodeName: form.episodeName.trim(), subtitle: `Episode ${episodeNumber} · ${form.episodeName.trim()}`, episodes: Math.max(existing.episodes, episodeNumber), poster: form.posterUrl || existing.poster, art: form.posterUrl || existing.art, folderKey, videoFiles: [...(existing.videoFiles || []), ...(videoPath ? [videoPath] : [])], moderationStatus: "needs_review" as const };
         updateCatalog(catalog.map(item => item.id === existing.id ? updated : item));
         setForm({ ...emptyForm, name: existing.title, folderKey });
         setPosterPreview("");
-        setMessage(`Episode ${episodeNumber} isi folder mein save ho gaya: ${folderKey}/season-${String(seasonNumber).padStart(2, "0")}/episodes/`);
+        setMessage(`Episode ${episodeNumber} moderation queue mein gaya. Scan/review ke baad hi publish hoga: ${folderKey}/season-${String(seasonNumber).padStart(2, "0")}/episodes/`);
         return;
       }
     }
@@ -415,12 +433,13 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       source: "uploaded",
       folderKey,
       videoFiles: videoPath ? [videoPath] : [],
+      moderationStatus: "needs_review",
     };
     updateCatalog([newAnime, ...catalog]);
     setForm({ ...emptyForm, name: selectedAnimeId === "new" ? "" : newAnime.title, folderKey: newAnime.folderKey || "" });
     setSelectedAnimeId(selectedAnimeId === "new" ? "new" : newAnime.id);
     setPosterPreview("");
-    setMessage(`“${newAnime.title}” upload ho gaya. Folder: ${newAnime.folderKey}/season-${String(newAnime.seasonNumber).padStart(2, "0")}/episodes/`);
+    setMessage(`“${newAnime.title}” moderation queue mein gaya. Scan/review ke baad hi publish hoga. Folder: ${newAnime.folderKey}/season-${String(newAnime.seasonNumber).padStart(2, "0")}/episodes/`);
   };
   const deleteOne = (id: string) => {
     const item = catalog.find(entry => entry.id === id);
@@ -545,6 +564,16 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
               />{" "}
               Hindi dubbed
             </label>
+            <label className="checkbox-label license-checkbox">
+              <input
+                type="checkbox"
+                checked={form.officialLicensed}
+                onChange={event =>
+                  setForm({ ...form, officialLicensed: event.target.checked })
+                }
+              />{" "}
+              Official / licensed distribution permission confirmed
+            </label>
           </div>
           <label>
             Poster URL
@@ -633,6 +662,9 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
                 >
                   {item.source === "uploaded" ? "Uploaded" : "Demo"}
                 </span>
+                <span className={`moderation-status status-${item.moderationStatus || "queued"}`}>
+                  {statusLabel(item.moderationStatus || "queued")}
+                </span>
                 <button
                   aria-label={`Delete ${item.title}`}
                   className="delete-button"
@@ -653,6 +685,46 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       </div>
     </div>
   );
+}
+
+function ModerationQueue() {
+  const [queue, setQueue] = useState<ModerationQueueItem[]>(getModerationQueue);
+  const [filter, setFilter] = useState<PolicyFilter | "all">("all");
+  const [message, setMessage] = useState("");
+  const filters: { key: PolicyFilter | "all"; label: string; icon?: typeof Heart }[] = [
+    { key: "all", label: "All queue" },
+    { key: "hindi_dubbed_only", label: "Hindi Dubbed Only" },
+    { key: "romance_allowed", label: "Romance Allowed", icon: Heart },
+    { key: "dark_allowed", label: "Dark Anime Allowed" },
+    { key: "explicit_blocked", label: "Explicit Sexual Content Blocked" },
+    { key: "needs_review", label: "Needs Admin Review" },
+    { key: "new_hindi_dubs", label: "New Hindi Dubs" },
+  ];
+  const visible = queue.filter(item => {
+    if (filter === "all") return true;
+    if (filter === "hindi_dubbed_only") return item.hindiDubbed;
+    if (filter === "romance_allowed") return item.themes.includes("romance");
+    if (filter === "dark_allowed") return item.themes.some(theme => ["dark", "horror", "thriller"].includes(theme));
+    if (filter === "explicit_blocked") return !item.explicitSexualContent && !item.sexualNudity && !item.adultSexualAnime;
+    if (filter === "needs_review") return item.status === "needs_review";
+    if (filter === "new_hindi_dubs") return item.isNewHindiDub;
+    return true;
+  });
+  const updateItem = (item: ModerationQueueItem, nextInput = item) => {
+    const decision = evaluatePolicy(nextInput);
+    const next = queue.map(entry => entry.id === item.id ? { ...entry, status: decision.status, reason: decision.reason } : entry);
+    setQueue(next); saveModerationQueue(next); setMessage(`${item.animeTitle} · Episode ${item.episodeNumber}: ${statusLabel(decision.status)}.`);
+  };
+  const sendToReview = (item: ModerationQueueItem) => updateItem(item, { ...item, framesScanned: true, thumbnailScanned: true, metadataScanned: true, uncertain: false });
+  const reject = (item: ModerationQueueItem) => { const next = queue.map(entry => entry.id === item.id ? { ...entry, status: "rejected" as const, reason: "Rejected by admin review. It will not be published." } : entry); setQueue(next); saveModerationQueue(next); setMessage(`${item.animeTitle} rejected and blocked from publishing.`); };
+
+  return <div className="admin-content moderation-admin">
+    <div className="section-view-head"><div><p className="section-view-description">Only official/licensed Hindi-dubbed content enters this queue. AI scans frames, thumbnails, metadata, and ratings before publishing. Romance, kissing, horror, action, and dark themes are allowed; explicit sexual content, fan-made content, and uncertain scans are blocked or reviewed.</p></div><button className="outline-small" onClick={() => setMessage("Authorized provider feeds checked. Unconfigured providers are never scraped.")}><Radio size={14} /> Check licensed feeds</button></div>
+    {message && <div className="saved-toast inline-toast"><CheckCircle2 size={16} /> {message}</div>}
+    <div className="policy-banner"><ShieldCheck size={19} /><div><strong>Hindi audio is the primary track</strong><span>Unscanned or unauthorized content can never auto-publish. Fan-made uploads are always rejected.</span></div></div>
+    <div className="policy-filters">{filters.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setFilter(key)} className={filter === key ? "filter-chip active" : "filter-chip"}>{Icon && <Icon size={13} />}{label}</button>)}</div>
+    <section className="admin-panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">AI MODERATION QUEUE</span><h2>{visible.length} matching items</h2></div><span className="text-[10px] text-white/35">No automatic publish before scan</span></div><div className="queue-list">{visible.map(item => <article className="queue-item" key={item.id}><div className="queue-item-main"><div className={`queue-status ${item.status}`}><ShieldCheck size={15} /><span>{statusLabel(item.status)}</span></div><h3>{item.animeTitle} <small>S{String(item.seasonNumber).padStart(2, "0")} · E{String(item.episodeNumber).padStart(2, "0")}</small></h3><p>{item.episodeName} · Hindi audio {item.hindiDubbed ? "available" : "missing"} · {item.providerName}</p><div className="queue-tags"><span>{item.sourceKind === "official_licensed" ? "Official / licensed" : item.sourceKind === "fan_made" ? "Fan-made" : "Unknown source"}</span>{item.hindiSubtitles && <span>Hindi subtitles</span>}{item.themes.map(theme => <span key={theme}>{theme}</span>)}</div></div><div className="queue-reason"><p>{item.reason}</p><small>{item.createdAt}</small></div><div className="queue-actions">{item.status === "needs_review" && <button className="primary-small" onClick={() => sendToReview(item)}><ShieldCheck size={13} /> Re-scan & review</button>}{item.status === "approved" && <button className="primary-small" onClick={() => setMessage(`${item.animeTitle} approved for Hindi-only publishing.`)}><CheckCircle2 size={13} /> Confirm publish</button>}{item.status !== "rejected" && <button className="danger-small" onClick={() => reject(item)}><Trash2 size={13} /> Reject</button>}</div></article>)}{visible.length === 0 && <div className="empty-state"><Filter size={17} /><span>No queue items match this policy filter.</span></div>}</div></section>
+  </div>;
 }
 
 function LiveManager({

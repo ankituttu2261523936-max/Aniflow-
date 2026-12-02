@@ -27,6 +27,10 @@ Manus OAuth is used by the starter authentication flow. Users with the `admin` r
 
 The admin catalog screen now supports adding anime name, season number, episode number, episode name, genre, Hindi-dubbed state, poster URL, or a local poster file. Each catalog row has its own delete control, and the older seeded demo entries can be removed together. Demo catalog changes persist in browser storage so refreshes keep the current admin workspace.
 
+## Hindi-only moderation policy
+
+The Upload queue applies the exact publishing policy: only official/licensed Hindi-dubbed content can be approved; Hindi is the primary audio track and Hindi subtitles are supported. Romance, kissing, comedy, fantasy, adventure, action, horror, thriller, dark themes, and mature storytelling remain allowed. Pornographic, explicit sexual, sexual-nudity, adult-sexual, gratification-first, fan-made, unauthorized, and unscanned content is rejected or sent to Admin Review. The provider monitor is intentionally limited to authorized APIs/feeds; the app never scrapes or copies a provider without authorization.
+
 ## Media and downloads
 
 Do not upload copyrighted or unauthorized media. Store private media as private object-storage keys and issue short-lived, authorized download URLs from the server. Keep API credentials in environment variables. The UI supports MP4/HLS-compatible player fields and subtitle/audio-track affordances.

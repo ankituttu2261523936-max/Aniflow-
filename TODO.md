@@ -30,3 +30,12 @@
 - A route manifest is served at `/manus-routes.json` and stays synchronized with source routes.
 - SEO title/description, social metadata, sitemap, and robots files are included.
 - README includes install, environment, database, and deployment notes.
+
+## Hindi-only AI auto-upload policy
+
+- Only publish anime and episodes with an available Hindi audio dub; Hindi is the primary/default audio track and Hindi subtitles are supported where available.
+- Romance, love stories, normal romantic scenes, kissing, comedy, fantasy, adventure, action, horror, thriller, dark themes, and mature storytelling are allowed unless they contain prohibited sexual content.
+- Reject pornographic content, explicit sexual content, sexual nudity, adult-oriented sexual anime, episodes primarily made for sexual gratification, fan-made content, and content without confirmed authorization for distribution.
+- Before publishing, scan video frames and thumbnails, check metadata and available content ratings, and use AI moderation. Explicit sexual content is rejected; uncertain or incomplete scans go to Admin Review; unscanned content is never automatically published.
+- Monitor only authorized/licensed providers with an API or feed, create deduplicated queue entries for new Hindi dubs, run moderation, and publish only after authorization and moderation pass. Do not scrape or copy providers without an authorized API/feed.
+- Admin filters include Hindi Dubbed Only, Romance Allowed, Dark Anime Allowed, Explicit Sexual Content Blocked, Needs Admin Review, and Newly Available Hindi Dubs.

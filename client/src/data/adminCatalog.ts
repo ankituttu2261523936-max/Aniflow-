@@ -1,4 +1,5 @@
 import { allAnime, Anime } from "@/data/catalog";
+import { ModerationStatus } from "@/data/contentPolicy";
 
 export type ManagedAnime = Anime & {
   seasonNumber: number;
@@ -7,6 +8,7 @@ export type ManagedAnime = Anime & {
   poster?: string;
   folderKey?: string;
   videoFiles?: string[];
+  moderationStatus?: ModerationStatus;
   source: "demo" | "uploaded";
 };
 
@@ -21,6 +23,7 @@ function asManaged(item: Anime, index: number): ManagedAnime {
     poster: item.art,
     folderKey: item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
     videoFiles: [],
+    moderationStatus: "approved",
     source: "demo",
     id: `${item.id}-${index}`,
   };

@@ -5,6 +5,12 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { getAdminStats, getCatalogSnapshot } from "./catalog";
+import { evaluatePublishingPolicy } from "./contentPolicy";
+
+const policyInput = z.object({
+  sourceKind: z.enum(["official_licensed", "fan_made", "unknown"]),
+  hindiDubbed: z.boolean(), hindiSubtitles: z.boolean(), framesScanned: z.boolean(), thumbnailScanned: z.boolean(), metadataScanned: z.boolean(), authorizedForDistribution: z.boolean(), explicitSexualContent: z.boolean(), sexualNudity: z.boolean(), adultSexualAnime: z.boolean(), uncertain: z.boolean(),
+});
 
 export const appRouter = router({
   system: systemRouter,
@@ -22,6 +28,7 @@ export const appRouter = router({
       if (!authorizedProvider) throw new TRPCError({ code: "BAD_REQUEST", message: "Only authorized YouTube Live, HLS, or MP4 URLs are accepted." });
       return { authorized: true, provider: input.url.includes("youtube") ? "youtube" : input.url.endsWith(".m3u8") ? "hls" : "mp4" };
     }),
+    evaluatePublishingPolicy: adminProcedure.input(policyInput).mutation(({ input }) => evaluatePublishingPolicy(input)),
   }),
 });
 

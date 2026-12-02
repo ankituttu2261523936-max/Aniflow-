@@ -46,3 +46,7 @@ AniFlow is a mobile-first, premium anime streaming lounge. The product opens dir
 ## Delivery scope
 
 This pass delivers the functioning premium frontend, route navigation, demo-mode catalog/live/watch/admin interactions, and a real database-backed server foundation. Authorized file uploads, Supabase-specific PostgreSQL connectivity, and production media CDN credentials remain deployment integrations because this project runtime provides managed MySQL and Manus storage rather than a Supabase project.
+
+## Content safety and auto-upload policy
+
+The upload flow treats Hindi audio and official authorization as hard gates. Romance, kissing, comedy, fantasy, adventure, action, horror, thriller, dark themes, and mature storytelling remain allowed; the moderation gate rejects pornographic, explicit sexual, sexual-nudity, adult-sexual, gratification-first, fan-made, unauthorized, and unscanned content. The queue stores provider, Hindi-dub, authorization, scan, and moderation state, exposes the six requested admin filters, and keeps uncertain items in Admin Review. Provider monitoring is intentionally restricted to licensed APIs/feeds; no scraping fallback is permitted.
