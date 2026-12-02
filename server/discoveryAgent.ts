@@ -43,6 +43,13 @@ export async function registerDiscoverySource(input: { providerName: string; pro
   return { persisted: true, reason: "Authorized provider configuration saved. A provider adapter is still required before discovery can import metadata or media." };
 }
 
+export async function setDiscoverySourceEnabled(providerKey: string, enabled: boolean) {
+  const db = await getDb();
+  if (!db) return { persisted: false, reason: "Database is not configured." };
+  const result = await db.update(animeSources).set({ enabled }).where(eq(animeSources.providerKey, providerKey));
+  return { persisted: true, enabled, reason: enabled ? "Provider marked enabled; scans still require a verified adapter." : "Provider disabled; scheduled scans will skip it." };
+}
+
 export async function runDiscoveryScan(trigger: ScanTrigger = "manual") {
   if (running) return { status: "skipped" as const, reason: "A discovery scan is already running." };
   if (await getAgentState() === "paused") return { status: "skipped" as const, reason: "The discovery agent is paused by an administrator." };

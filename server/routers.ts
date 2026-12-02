@@ -6,7 +6,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { getAdminStats, getCatalogSnapshot } from "./catalog";
 import { evaluatePublishingPolicy } from "./contentPolicy";
-import { getAgentDashboard, getAgentState, listDiscoverySources, registerDiscoverySource, runDiscoveryScan, setAgentState } from "./discoveryAgent";
+import { getAgentDashboard, getAgentState, listDiscoverySources, registerDiscoverySource, runDiscoveryScan, setAgentState, setDiscoverySourceEnabled } from "./discoveryAgent";
 
 const policyInput = z.object({
   sourceKind: z.enum(["official_licensed", "fan_made", "unknown"]),
@@ -27,6 +27,7 @@ export const appRouter = router({
     agentDashboard: adminProcedure.query(() => getAgentDashboard()),
     discoverySources: adminProcedure.query(() => listDiscoverySources()),
     registerDiscoverySource: adminProcedure.input(z.object({ providerName: z.string().min(2).max(120), providerKey: z.string().min(2).max(120), apiBaseUrl: z.string().url(), authorizedFeed: z.literal(true), enabled: z.boolean() })).mutation(({ input }) => registerDiscoverySource(input)),
+    setDiscoverySourceEnabled: adminProcedure.input(z.object({ providerKey: z.string().min(2), enabled: z.boolean() })).mutation(({ input }) => setDiscoverySourceEnabled(input.providerKey, input.enabled)),
     runDiscoveryScan: adminProcedure.mutation(() => runDiscoveryScan("manual")),
     pauseDiscoveryAgent: adminProcedure.mutation(() => setAgentState("paused")),
     resumeDiscoveryAgent: adminProcedure.mutation(async () => { await setAgentState("active"); return { state: await getAgentState() }; }),
