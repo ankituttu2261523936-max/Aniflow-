@@ -58,6 +58,7 @@ type AnimeForm = {
   folderKey: string;
   videoFileName: string;
   officialLicensed: boolean;
+  sexualContentClear: boolean;
 };
 
 const emptyForm: AnimeForm = {
@@ -71,6 +72,7 @@ const emptyForm: AnimeForm = {
   folderKey: "",
   videoFileName: "",
   officialLicensed: false,
+  sexualContentClear: false,
 };
 
 export default function Admin() {
@@ -401,6 +403,10 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       setMessage("Official/licensed distribution permission confirm karna zaroori hai. Fan-made content allowed nahi hai.");
       return;
     }
+    if (!form.sexualContentClear) {
+      setMessage("Explicit sexual, pornographic, sexual-nudity aur adult sexual anime allowed nahi hai. Clean-content confirmation zaroori hai.");
+      return;
+    }
     const episodeNumber = Number(form.episodeNumber) || 1;
     const seasonNumber = Number(form.seasonNumber) || 1;
     const folderKey = form.folderKey || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -469,11 +475,12 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
     <div className="admin-content catalog-admin">
       <div className="section-view-head">
         <div>
-          <p className="section-view-description">
-            Yahan se aap anime upload kar sakte hain, season 1/2, episode
-            number, episode name aur poster set kar sakte hain. Har item ke
-            saamne delete button diya gaya hai.
-          </p>
+            <p className="section-view-description">
+              Yahan se aap anime upload kar sakte hain, season 1/2, episode
+              number, episode name aur poster set kar sakte hain. Har anime ka
+              ek hi root folder rahega; uske andar season-01, season-02 aur
+              unke episodes save honge. Har item ke saamne delete button diya gaya hai.
+            </p>
         </div>
         <button className="danger-small" onClick={deleteDemo}>
           <Trash2 size={14} /> Purane demo delete karo
@@ -579,6 +586,16 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
               />{" "}
               Official / licensed distribution permission confirmed
             </label>
+            <label className="checkbox-label safety-checkbox">
+              <input
+                type="checkbox"
+                checked={form.sexualContentClear}
+                onChange={event =>
+                  setForm({ ...form, sexualContentClear: event.target.checked })
+                }
+              />{" "}
+              No prohibited sexual content / clean-content confirmed
+            </label>
           </div>
           <label>
             Poster URL
@@ -594,11 +611,11 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
           <label className="file-drop">
             <Upload size={18} />
             <span>Poster gallery se choose karein</span>
-            <small>Button dabate hi Android gallery/file picker khulega</small>
+            <small>Tap to open Android gallery/file picker · PNG, JPG, WebP</small>
             <input
               id="poster-upload"
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/*"
               onChange={handlePosterFile}
             />
           </label>

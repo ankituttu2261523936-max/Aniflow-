@@ -2005,6 +2005,14 @@ a {
 .checkbox-label input {
   accent-color: #b78cff;
 }
+.safety-checkbox {
+  color: #a8e4c8 !important;
+  background: rgba(117, 202, 169, 0.08);
+  border-color: rgba(117, 202, 169, 0.24);
+}
+.license-checkbox {
+  grid-column: 1 / -1;
+}
 .file-drop {
   position: relative;
   min-height: 74px;
@@ -2066,7 +2074,7 @@ a {
   transition: 0.2s;
 }
 .catalog-row {
-  grid-template-columns: 1fr 85px 30px;
+  grid-template-columns: 1fr 85px 130px 30px;
 }
 .demo-tag,
 .uploaded-tag {
@@ -2084,6 +2092,22 @@ a {
 .uploaded-tag {
   color: #82dfbf;
   background: rgba(117, 202, 169, 0.1);
+}
+.moderation-status {
+  width: max-content;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: #f4d993;
+  background: rgba(244, 217, 147, 0.1);
+  font: 9px "Space Grotesk", monospace;
+}
+.status-approved {
+  color: #82dfbf;
+  background: rgba(117, 202, 169, 0.1);
+}
+.status-rejected {
+  color: #ffb0a3;
+  background: rgba(255, 102, 90, 0.1);
 }
 .chart-placeholder {
   display: grid;
