@@ -39,3 +39,10 @@
 - Before publishing, scan video frames and thumbnails, check metadata and available content ratings, and use AI moderation. Explicit sexual content is rejected; uncertain or incomplete scans go to Admin Review; unscanned content is never automatically published.
 - Monitor only authorized/licensed providers with an API or feed, create deduplicated queue entries for new Hindi dubs, run moderation, and publish only after authorization and moderation pass. Do not scrape or copy providers without an authorized API/feed.
 - Admin filters include Hindi Dubbed Only, Romance Allowed, Dark Anime Allowed, Explicit Sexual Content Blocked, Needs Admin Review, and Newly Available Hindi Dubs.
+
+## Persistent discovery-agent framework
+
+- Durable Drizzle models cover authorized provider sources, discovered anime and episodes, collection completeness, license verification, Hindi-audio verification, moderation records, media import jobs, agent settings, and scan logs.
+- The protected AI Agent admin section provides real Run Scan Now, Pause Agent, and Resume Agent actions plus persistent last-scan status and safe configured-source counts.
+- A server-side six-hour scheduler is registered independently of the browser, prevents overlapping in-process scans, records skipped/error reports, and never scrapes or fabricates discovery when no authorized API/feed adapter is configured.
+- Provider-specific discovery, licensing evidence, Hindi metadata verification, and authorized media import remain blocked until the operator supplies an authorized distributor API/feed and credentials; no unverified content is published.

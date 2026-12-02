@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import {
   BarChart3,
+  Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -34,12 +35,14 @@ import {
 } from "@/data/adminCatalog";
 import { evaluatePolicy, PolicyFilter, statusLabel } from "@/data/contentPolicy";
 import { getModerationQueue, ModerationQueueItem, saveModerationQueue } from "@/data/moderationQueue";
+import { trpc } from "@/lib/trpc";
 
 const nav = [
   "Overview",
   "Anime library",
   "Seasons & episodes",
   "Upload queue",
+  "AI Agent",
   "Live streams",
   "Analytics",
 ];
@@ -106,6 +109,7 @@ export default function Admin() {
               FolderKanban,
               Clapperboard,
               ShieldCheck,
+              Bot,
               Radio,
               BarChart3,
             ][index];
@@ -184,6 +188,7 @@ export default function Admin() {
           <LiveManager live={live} setLive={setLive} />
         )}
         {active === "Upload queue" && <ModerationQueue />}
+        {active === "AI Agent" && <AgentControlCenter />}
         {active === "Analytics" && <AnalyticsView />}
       </main>
     </div>
@@ -685,6 +690,22 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
       </div>
     </div>
   );
+}
+
+function AgentControlCenter() {
+  const dashboard = trpc.admin.agentDashboard.useQuery(undefined, { refetchInterval: 30000 });
+  const scan = trpc.admin.runDiscoveryScan.useMutation({ onSuccess: () => dashboard.refetch() });
+  const pause = trpc.admin.pauseDiscoveryAgent.useMutation({ onSuccess: () => dashboard.refetch() });
+  const resume = trpc.admin.resumeDiscoveryAgent.useMutation({ onSuccess: () => dashboard.refetch() });
+  const data = dashboard.data;
+  const last = data?.lastScan;
+  return <div className="admin-content moderation-admin">
+    <div className="section-view-head"><div><span className="eyebrow">AUTOMATION CONTROL CENTER</span><p className="section-view-description">The agent checks only configured, authorized provider APIs or feeds. Until a provider is configured, scans are recorded as skipped and no metadata or media is invented.</p></div><span className={`status-toggle ${data?.state === "active" ? "live" : ""}`}><span /> {data?.state || "loading"}</span></div>
+    <div className="admin-grid stats-grid">
+      {[["Configured feeds", String(data?.configuredSources ?? 0)], ["Last scan", last ? last.status : "Never"], ["Queued for review", String(data?.totals.queued ?? 0)], ["Duplicate records prevented", String(data?.totals.duplicates ?? 0)]].map(([label, value]) => <div className="stat-card" key={label}><p>{label}</p><strong>{value}</strong><span>Persistent backend state</span></div>)}
+    </div>
+    <section className="admin-panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">AGENT ACTIONS</span><h2>Discovery and collection controls</h2></div><span className="text-[10px] text-white/35">Every action is admin-protected</span></div><div className="queue-actions"><button className="primary-small" disabled={scan.isPending} onClick={() => scan.mutate()}><Bot size={14} /> {scan.isPending ? "Scanning…" : "Run scan now"}</button>{data?.state === "paused" ? <button className="outline-small" onClick={() => resume.mutate()}>Resume agent</button> : <button className="outline-small" onClick={() => pause.mutate()}>Pause agent</button>}</div>{scan.data && <div className="saved-toast inline-toast"><CheckCircle2 size={16} /> {scan.data.reason || scan.data.report?.reason || "Scan completed."}</div>}<div className="policy-banner"><ShieldCheck size={19} /><div><strong>Safe provider boundary</strong><span>Official API/feed configuration is required before discovery, licensing verification, Hindi verification, or media import can run.</span></div></div>{last && <div className="queue-reason"><p>Last run: {last.status} · {last.trigger} · {last.sourcesChecked} sources checked</p><small>{last.reportJson || last.errorMessage || "No report details"}</small></div>}</section>
+  </div>;
 }
 
 function ModerationQueue() {

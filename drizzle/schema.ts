@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, index, uniqueIndex } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -32,6 +32,42 @@ export const analyticsEvents = mysqlTable("analytics_events", {
   id: int("id").autoincrement().primaryKey(), eventType: varchar("eventType", { length: 64 }).notNull(), userId: int("userId"), animeId: int("animeId"), episodeId: int("episodeId"), metadataJson: text("metadataJson"), createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+export const animeSources = mysqlTable("anime_sources", {
+  id: int("id").autoincrement().primaryKey(), providerName: varchar("providerName", { length: 120 }).notNull(), providerKey: varchar("providerKey", { length: 120 }).notNull().unique(), apiBaseUrl: text("apiBaseUrl"), enabled: boolean("enabled").default(false).notNull(), authorizedFeed: boolean("authorizedFeed").default(false).notNull(), lastCheckedAt: timestamp("lastCheckedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const animeCollections = mysqlTable("anime_collections", {
+  id: int("id").autoincrement().primaryKey(), animeId: int("animeId").notNull().unique(), officialSourceId: int("officialSourceId"), expectedEpisodeCount: int("expectedEpisodeCount").default(0).notNull(), verifiedHindiEpisodeCount: int("verifiedHindiEpisodeCount").default(0).notNull(), collectionStatus: mysqlEnum("collectionStatus", ["complete", "incomplete", "hindi_pending", "license_pending"]).default("license_pending").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const discoveredAnime = mysqlTable("discovered_anime", {
+  id: int("id").autoincrement().primaryKey(), sourceId: int("sourceId").notNull(), externalId: varchar("externalId", { length: 180 }).notNull(), normalizedTitle: varchar("normalizedTitle", { length: 180 }).notNull(), title: varchar("title", { length: 180 }).notNull(), metadataJson: text("metadataJson"), linkedAnimeId: int("linkedAnimeId"), discoveryStatus: mysqlEnum("discoveryStatus", ["new", "matched", "blocked", "processed"]).default("new").notNull(), discoveredAt: timestamp("discoveredAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({ sourceExternalUnique: uniqueIndex("discovered_anime_source_external").on(table.sourceId, table.externalId), normalizedTitleIndex: index("discovered_anime_normalized_title").on(table.normalizedTitle) }));
+
+export const discoveredEpisodes = mysqlTable("discovered_episodes", {
+  id: int("id").autoincrement().primaryKey(), sourceId: int("sourceId").notNull(), externalId: varchar("externalId", { length: 180 }).notNull(), discoveredAnimeId: int("discoveredAnimeId"), linkedEpisodeId: int("linkedEpisodeId"), seasonNumber: int("seasonNumber").notNull(), episodeNumber: int("episodeNumber").notNull(), title: varchar("title", { length: 180 }).notNull(), hindiAudioStatus: mysqlEnum("hindiAudioStatus", ["hindi_verified", "hindi_verification_required", "hindi_unavailable", "hindi_rejected"]).default("hindi_verification_required").notNull(), importStatus: mysqlEnum("importStatus", ["not_requested", "queued", "in_progress", "imported", "failed", "blocked"]).default("not_requested").notNull(), discoveredAt: timestamp("discoveredAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({ sourceExternalUnique: uniqueIndex("discovered_episode_source_external").on(table.sourceId, table.externalId), episodeKeyIndex: index("discovered_episode_key").on(table.discoveredAnimeId, table.seasonNumber, table.episodeNumber) }));
+
+export const licenseVerifications = mysqlTable("license_verifications", {
+  id: int("id").autoincrement().primaryKey(), animeId: int("animeId"), episodeId: int("episodeId"), sourceId: int("sourceId").notNull(), status: mysqlEnum("status", ["license_verified", "license_verification_required", "license_rejected", "license_expired"]).default("license_verification_required").notNull(), evidenceUrl: text("evidenceUrl"), ownerName: varchar("ownerName", { length: 180 }), territoriesJson: text("territoriesJson"), restrictionsJson: text("restrictionsJson"), expiresAt: timestamp("expiresAt"), verifiedAt: timestamp("verifiedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const mediaImportJobs = mysqlTable("media_import_jobs", {
+  id: int("id").autoincrement().primaryKey(), sourceId: int("sourceId").notNull(), episodeId: int("episodeId"), discoveredEpisodeId: int("discoveredEpisodeId"), authorizedMediaUrl: text("authorizedMediaUrl"), status: mysqlEnum("status", ["queued", "in_progress", "imported", "failed", "blocked"]).default("queued").notNull(), attempts: int("attempts").default(0).notNull(), lastError: text("lastError"), startedAt: timestamp("startedAt"), completedAt: timestamp("completedAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const agentScanLogs = mysqlTable("agent_scan_logs", {
+  id: int("id").autoincrement().primaryKey(), trigger: mysqlEnum("trigger", ["scheduled", "manual"]).notNull(), status: mysqlEnum("status", ["running", "completed", "failed", "skipped"]).notNull(), startedAt: timestamp("startedAt").defaultNow().notNull(), endedAt: timestamp("endedAt"), durationMs: int("durationMs"), sourcesChecked: int("sourcesChecked").default(0).notNull(), newAnime: int("newAnime").default(0).notNull(), updatedAnime: int("updatedAnime").default(0).notNull(), newEpisodes: int("newEpisodes").default(0).notNull(), duplicateRecords: int("duplicateRecords").default(0).notNull(), moderationQueued: int("moderationQueued").default(0).notNull(), reportJson: text("reportJson"), errorMessage: text("errorMessage"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const moderationRecords = mysqlTable("moderation_records", {
+  id: int("id").autoincrement().primaryKey(), animeId: int("animeId"), episodeId: int("episodeId"), discoveredEpisodeId: int("discoveredEpisodeId"), licenseStatus: varchar("licenseStatus", { length: 48 }).notNull(), hindiStatus: varchar("hindiStatus", { length: 48 }).notNull(), sourceAuthorized: boolean("sourceAuthorized").default(false).notNull(), metadataValid: boolean("metadataValid").default(false).notNull(), mediaAvailable: boolean("mediaAvailable").default(false).notNull(), moderationStatus: mysqlEnum("moderationStatus", ["needs_review", "approved", "rejected", "published"]).default("needs_review").notNull(), reason: text("reason"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const agentSettings = mysqlTable("agent_settings", {
+  id: int("id").autoincrement().primaryKey(), key: varchar("key", { length: 64 }).notNull().unique(), value: text("value").notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Anime = typeof anime.$inferSelect;
@@ -39,3 +75,5 @@ export type Season = typeof seasons.$inferSelect;
 export type Episode = typeof episodes.$inferSelect;
 export type Banner = typeof banners.$inferSelect;
 export type LiveStream = typeof liveStreams.$inferSelect;
+export type AgentScanLog = typeof agentScanLogs.$inferSelect;
+export type AnimeSource = typeof animeSources.$inferSelect;

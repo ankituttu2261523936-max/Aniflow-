@@ -6,6 +6,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { getAdminStats, getCatalogSnapshot } from "./catalog";
 import { evaluatePublishingPolicy } from "./contentPolicy";
+import { getAgentDashboard, getAgentState, runDiscoveryScan, setAgentState } from "./discoveryAgent";
 
 const policyInput = z.object({
   sourceKind: z.enum(["official_licensed", "fan_made", "unknown"]),
@@ -23,6 +24,10 @@ export const appRouter = router({
   }),
   admin: router({
     stats: adminProcedure.query(() => getAdminStats()),
+    agentDashboard: adminProcedure.query(() => getAgentDashboard()),
+    runDiscoveryScan: adminProcedure.mutation(() => runDiscoveryScan("manual")),
+    pauseDiscoveryAgent: adminProcedure.mutation(() => setAgentState("paused")),
+    resumeDiscoveryAgent: adminProcedure.mutation(async () => { await setAgentState("active"); return { state: await getAgentState() }; }),
     validateLiveUrl: adminProcedure.input(z.object({ url: z.string().url() })).mutation(({ input }) => {
       const authorizedProvider = input.url.includes("youtube.com") || input.url.includes("youtu.be") || input.url.endsWith(".m3u8") || input.url.endsWith(".mp4");
       if (!authorizedProvider) throw new TRPCError({ code: "BAD_REQUEST", message: "Only authorized YouTube Live, HLS, or MP4 URLs are accepted." });

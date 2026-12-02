@@ -15,6 +15,13 @@
       "when": 1796089738709,
       "tag": "0001_ancient_cobalt_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796176996654,
+      "tag": "0002_jazzy_dust",
+      "breakpoints": true
     }
   ]
 }

@@ -35,6 +35,12 @@ The Upload queue applies the exact publishing policy: only official/licensed Hin
 
 Do not upload copyrighted or unauthorized media. Store private media as private object-storage keys and issue short-lived, authorized download URLs from the server. Keep API credentials in environment variables. The UI supports MP4/HLS-compatible player fields and subtitle/audio-track affordances.
 
+## Discovery agent framework
+
+The backend now includes durable tables for authorized provider sources, discovered anime and episodes, season collection state, license verification, Hindi-audio verification, moderation records, media import jobs, agent settings, and scan reports. The admin **AI Agent** control center exposes protected Run Scan Now, Pause Agent, and Resume Agent actions. A server-side scheduler is registered for six-hour scans and does not depend on a browser remaining open.
+
+Provider adapters are intentionally inactive until an authorized API/feed is configured. With no configured source, a scan is recorded as `skipped`; the agent never scrapes, invents metadata or licensing evidence, downloads media, bypasses DRM, or auto-publishes content. Apply `drizzle/0002_jazzy_dust.sql` through the managed migration workflow before enabling provider integrations.
+
 ## Deployment
 
 The project is configured for the managed Webdev server/database runtime. Build with `pnpm build` and serve with `pnpm start`; the server honors `PORT` and exposes `/api/health`. The public route manifest is at `/manus-routes.json`.
