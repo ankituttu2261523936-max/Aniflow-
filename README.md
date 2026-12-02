@@ -41,6 +41,8 @@ The backend now includes durable tables for authorized provider sources, discove
 
 Provider adapters are intentionally inactive until an authorized API/feed is configured. With no configured source, a scan is recorded as `skipped`; the agent never scrapes, invents metadata or licensing evidence, downloads media, bypasses DRM, or auto-publishes content. Apply `drizzle/0002_jazzy_dust.sql` through the managed migration workflow before enabling provider integrations.
 
+The AI Agent admin section includes an Authorized Provider Setup form for recording a provider name, key, and official API/feed URL. Saving that metadata does not claim that an adapter or media import is available; provider-specific integration must still be implemented and its server-side credentials configured before the agent can import anything.
+
 ## Deployment
 
 The project is configured for the managed Webdev server/database runtime. Build with `pnpm build` and serve with `pnpm start`; the server honors `PORT` and exposes `/api/health`. The public route manifest is at `/manus-routes.json`.

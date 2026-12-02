@@ -27,6 +27,22 @@ export async function setAgentState(state: AgentState) {
   return { state, persisted: true };
 }
 
+export async function listDiscoverySources() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(animeSources);
+}
+
+export async function registerDiscoverySource(input: { providerName: string; providerKey: string; apiBaseUrl: string; authorizedFeed: boolean; enabled: boolean }) {
+  const db = await getDb();
+  if (!db) return { persisted: false, reason: "Database is not configured." };
+  if (!input.authorizedFeed) return { persisted: false, reason: "Only an explicitly authorized API/feed can be registered." };
+  const url = new URL(input.apiBaseUrl);
+  if (!/^https?:$/.test(url.protocol)) return { persisted: false, reason: "Provider URL must use HTTPS or HTTP." };
+  await db.insert(animeSources).values({ providerName: input.providerName.trim(), providerKey: input.providerKey.trim(), apiBaseUrl: url.toString(), authorizedFeed: true, enabled: input.enabled });
+  return { persisted: true, reason: "Authorized provider configuration saved. A provider adapter is still required before discovery can import metadata or media." };
+}
+
 export async function runDiscoveryScan(trigger: ScanTrigger = "manual") {
   if (running) return { status: "skipped" as const, reason: "A discovery scan is already running." };
   if (await getAgentState() === "paused") return { status: "skipped" as const, reason: "The discovery agent is paused by an administrator." };
