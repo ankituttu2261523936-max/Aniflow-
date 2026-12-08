@@ -39,7 +39,7 @@ export function evaluatePolicy(input: ModerationInput): { status: ModerationStat
   if (input.sourceKind !== "official_licensed" || !input.authorizedForDistribution) return { status: "rejected", reason: "Official authorization for distribution could not be confirmed." };
   if (!input.hindiDubbed) return { status: "rejected", reason: "Hindi audio dub is required. Japanese-only or English-only content is not published." };
   if (input.explicitSexualContent || input.sexualNudity || input.adultSexualAnime) return { status: "rejected", reason: "Explicit sexual, pornographic, sexual nudity, or adult sexual content is prohibited." };
-  if (input.uncertain || !input.framesScanned || !input.thumbnailScanned || !input.metadataScanned) return { status: "needs_review", reason: "AI scan is incomplete or uncertain. Admin review is required before publishing." };
+  if (input.uncertain || !input.framesScanned || !input.thumbnailScanned || !input.metadataScanned) return { status: "needs_review", reason: "Required scan checks are incomplete or uncertain. Admin review is required before publishing." };
   return { status: "approved", reason: "Hindi dub, authorization, metadata, thumbnail, and frame checks passed." };
 }
 

@@ -35,13 +35,13 @@ The Upload queue applies the exact publishing policy: only official/licensed Hin
 
 Do not upload copyrighted or unauthorized media. Store private media as private object-storage keys and issue short-lived, authorized download URLs from the server. Keep API credentials in environment variables. The UI supports MP4/HLS-compatible player fields and subtitle/audio-track affordances.
 
-## Discovery agent framework
+## Manual-only administration
 
-The backend now includes durable tables for authorized provider sources, discovered anime and episodes, season collection state, license verification, Hindi-audio verification, moderation records, media import jobs, agent settings, and scan reports. The admin **AI Agent** control center exposes protected Run Scan Now, Pause Agent, and Resume Agent actions. A server-side scheduler is registered for six-hour scans and does not depend on a browser remaining open.
+AniFlow runs in manual-management mode. The public site contains the streaming experience, while `/admin` is a private owner control room. The server requires the authenticated Manus `openId` to match the server-only `OWNER_OPEN_ID` value before any admin procedure can run. There is no public admin registration flow, and the owner identifier is never sent to the browser or committed with a value.
 
-Provider adapters are intentionally inactive until an authorized API/feed is configured. With no configured source, a scan is recorded as `skipped`; the agent never scrapes, invents metadata or licensing evidence, downloads media, bypasses DRM, or auto-publishes content. Apply `drizzle/0002_jazzy_dust.sql` through the managed migration workflow before enabling provider integrations.
+The six-hour discovery scheduler, automatic discovery, provider importing, and automatic upload paths are disabled. The existing discovery and licensing tables remain in the schema for compatibility and historical data, but no discovery API is exposed from the application router and no discovery timer is started. Manual catalog management, season and episode organization, poster/video selection, streaming-link controls, and the existing Hindi/licensing/moderation checks remain available to the authenticated owner.
 
-The AI Agent admin section includes an Authorized Provider Setup form for recording a provider name, key, and official API/feed URL. Saving that metadata does not claim that an adapter or media import is available; provider-specific integration must still be implemented and its server-side credentials configured before the agent can import anything.
+Set `OWNER_OPEN_ID` only in the managed server environment. Do not put its value, database credentials, OAuth secrets, provider keys, or media credentials in GitHub.
 
 ## Deployment
 

@@ -7,7 +7,6 @@ import { publicPlatformScript } from "./publicConfig";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { startDiscoveryScheduler } from "../discoveryAgent";
 
 async function startServer() {
   const app = express();
@@ -39,7 +38,6 @@ async function startServer() {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid PORT");
   server.on("error", error => { console.error("Server failed:", error.message); process.exit(1); });
   server.listen(port, "0.0.0.0", () => console.log(`Server listening on port ${port}`));
-  startDiscoveryScheduler();
 }
 
 startServer().catch(error => { console.error(error); process.exit(1); });

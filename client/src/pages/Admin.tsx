@@ -1,7 +1,8 @@
 import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
 import {
   BarChart3,
-  Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -42,7 +43,6 @@ const nav = [
   "Anime library",
   "Seasons & episodes",
   "Upload queue",
-  "AI Agent",
   "Live streams",
   "Analytics",
 ];
@@ -76,10 +76,20 @@ const emptyForm: AnimeForm = {
 };
 
 export default function Admin() {
+  const { user, loading } = useAuth();
+  if (loading) return <AdminAccessState title="Checking owner access…" detail="Verifying the private AniFlow control room." />;
+  if (!user) return <AdminAccessState title="Owner sign-in required" detail="This private dashboard is available only to the AniFlow owner." actionLabel="Sign in with Manus" onAction={() => startLogin()} />;
+  return <OwnerAdminDashboard />;
+}
+
+function OwnerAdminDashboard() {
   const [active, setActive] = useState("Overview");
   const [live, setLive] = useState(true);
   const [sidebar, setSidebar] = useState(false);
   const [saved, setSaved] = useState(false);
+  const access = trpc.admin.access.useQuery(undefined, { retry: false });
+  if (access.isLoading) return <AdminAccessState title="Checking owner access…" detail="Verifying the private AniFlow control room." />;
+  if (access.error) return <AdminAccessState title="Access denied" detail="Your authenticated account is not the configured AniFlow owner." />;
 
   return (
     <div className="admin-shell">
@@ -111,8 +121,7 @@ export default function Admin() {
               FolderKanban,
               Clapperboard,
               ShieldCheck,
-              Bot,
-              Radio,
+                          Radio,
               BarChart3,
             ][index];
             return (
@@ -190,11 +199,23 @@ export default function Admin() {
           <LiveManager live={live} setLive={setLive} />
         )}
         {active === "Upload queue" && <ModerationQueue />}
-        {active === "AI Agent" && <AgentControlCenter />}
         {active === "Analytics" && <AnalyticsView />}
       </main>
     </div>
   );
+}
+
+
+function AdminAccessState({ title, detail, actionLabel, onAction }: { title: string; detail: string; actionLabel?: string; onAction?: () => void }) {
+  return <div className="min-h-screen bg-[#0b0b11] text-white flex items-center justify-center px-6">
+    <div className="max-w-md text-center">
+      <span className="logo-mark inline-flex mb-6"><span className="logo-play" /></span>
+      <p className="eyebrow">PRIVATE CONTROL ROOM</p>
+      <h1 className="text-3xl font-black mt-3">{title}</h1>
+      <p className="text-white/55 mt-4">{detail}</p>
+      {actionLabel && onAction && <button className="primary-small mt-7" onClick={onAction}>{actionLabel}</button>}
+    </div>
+  </div>;
 }
 
 function Overview({
@@ -709,30 +730,6 @@ function CatalogManager({ startEpisodes }: { startEpisodes: boolean }) {
   );
 }
 
-function AgentControlCenter() {
-  const [providerName, setProviderName] = useState("");
-  const [providerKey, setProviderKey] = useState("");
-  const [apiBaseUrl, setApiBaseUrl] = useState("");
-  const [authorizedFeed, setAuthorizedFeed] = useState(false);
-  const [providerMessage, setProviderMessage] = useState("");
-  const dashboard = trpc.admin.agentDashboard.useQuery(undefined, { refetchInterval: 30000 });
-  const sources = trpc.admin.discoverySources.useQuery();
-  const registerSource = trpc.admin.registerDiscoverySource.useMutation({ onSuccess: result => { setProviderMessage(result.reason); sources.refetch(); dashboard.refetch(); } });
-  const toggleSource = trpc.admin.setDiscoverySourceEnabled.useMutation({ onSuccess: result => { setProviderMessage(result.reason); sources.refetch(); dashboard.refetch(); } });
-  const scan = trpc.admin.runDiscoveryScan.useMutation({ onSuccess: () => dashboard.refetch() });
-  const pause = trpc.admin.pauseDiscoveryAgent.useMutation({ onSuccess: () => dashboard.refetch() });
-  const resume = trpc.admin.resumeDiscoveryAgent.useMutation({ onSuccess: () => dashboard.refetch() });
-  const data = dashboard.data;
-  const last = data?.lastScan;
-  return <div className="admin-content moderation-admin">
-    <div className="section-view-head"><div><span className="eyebrow">AUTOMATION CONTROL CENTER</span><p className="section-view-description">The agent checks only configured, authorized provider APIs or feeds. Until a provider is configured, scans are recorded as skipped and no metadata or media is invented.</p></div><span className={`status-toggle ${data?.state === "active" ? "live" : ""}`}><span /> {data?.state || "loading"}</span></div>
-    <div className="admin-grid stats-grid">
-      {[["Configured feeds", String(data?.configuredSources ?? 0)], ["Last scan", last ? last.status : "Never"], ["Queued for review", String(data?.totals.queued ?? 0)], ["Duplicate records prevented", String(data?.totals.duplicates ?? 0)]].map(([label, value]) => <div className="stat-card" key={label}><p>{label}</p><strong>{value}</strong><span>Persistent backend state</span></div>)}
-    </div>
-    <section className="admin-panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">AGENT ACTIONS</span><h2>Discovery and collection controls</h2></div><span className="text-[10px] text-white/35">Every action is admin-protected</span></div><div className="queue-actions"><button className="primary-small" disabled={scan.isPending} onClick={() => scan.mutate()}><Bot size={14} /> {scan.isPending ? "Scanning…" : "Run scan now"}</button>{data?.state === "paused" ? <button className="outline-small" onClick={() => resume.mutate()}>Resume agent</button> : <button className="outline-small" onClick={() => pause.mutate()}>Pause agent</button>}</div>{scan.data && <div className="saved-toast inline-toast"><CheckCircle2 size={16} /> {scan.data.reason || scan.data.report?.reason || "Scan completed."}</div>}<div className="policy-banner"><ShieldCheck size={19} /><div><strong>Safe provider boundary</strong><span>Official API/feed configuration is required before discovery, licensing verification, Hindi verification, or media import can run.</span></div></div>{last && <div className="queue-reason"><p>Last run: {last.status} · {last.trigger} · {last.sourcesChecked} sources checked</p><small>{last.reportJson || last.errorMessage || "No report details"}</small></div>}</section>
-    <section className="admin-panel provider-setup-panel"><div className="panel-heading"><div><span className="eyebrow">AUTHORIZED PROVIDER SETUP</span><h2>Connect an official API/feed</h2></div><ShieldCheck size={18} className="text-[#b78cff]" /></div><p className="section-view-description">Provider metadata is stored on the server. API keys are not entered into this form or exposed to the browser; add them later through secure server configuration.</p><div className="form-grid"><label>Provider name<input value={providerName} onChange={event => setProviderName(event.target.value)} placeholder="Official distributor" /></label><label>Provider key<input value={providerKey} onChange={event => setProviderKey(event.target.value)} placeholder="provider-key" /></label></div><label>Official API/feed URL<input value={apiBaseUrl} onChange={event => setApiBaseUrl(event.target.value)} placeholder="https://provider.example/api" /></label><label className="checkbox-label safety-checkbox"><input type="checkbox" checked={authorizedFeed} onChange={event => setAuthorizedFeed(event.target.checked)} /> I confirm this is an authorized API/feed for distribution metadata</label><button className="primary-small" disabled={registerSource.isPending || !authorizedFeed} onClick={() => registerSource.mutate({ providerName, providerKey, apiBaseUrl, authorizedFeed: true, enabled: false })}>Save provider setup</button>{providerMessage && <div className="saved-toast inline-toast"><CheckCircle2 size={16} /> {providerMessage}</div>}<div className="provider-list">{(sources.data || []).map(source => <div className="selected-file" key={source.providerKey}><span>{source.providerName}</span><small>{source.enabled ? "Enabled" : "Saved · adapter pending"}</small><button className="outline-small" onClick={() => toggleSource.mutate({ providerKey: source.providerKey, enabled: !source.enabled })}>{source.enabled ? "Disable" : "Enable"}</button></div>)}</div></section>
-  </div>;
-}
 
 function ModerationQueue() {
   const [queue, setQueue] = useState<ModerationQueueItem[]>(getModerationQueue);
@@ -766,11 +763,11 @@ function ModerationQueue() {
   const reject = (item: ModerationQueueItem) => { const next = queue.map(entry => entry.id === item.id ? { ...entry, status: "rejected" as const, reason: "Rejected by admin review. It will not be published." } : entry); setQueue(next); saveModerationQueue(next); setMessage(`${item.animeTitle} rejected and blocked from publishing.`); };
 
   return <div className="admin-content moderation-admin">
-    <div className="section-view-head"><div><p className="section-view-description">Only official/licensed Hindi-dubbed content enters this queue. AI scans frames, thumbnails, metadata, and ratings before publishing. Romance, kissing, horror, action, and dark themes are allowed; explicit sexual content, fan-made content, and uncertain scans are blocked or reviewed.</p></div><button className="outline-small" onClick={() => setMessage("Authorized provider feeds checked. Unconfigured providers are never scraped.")}><Radio size={14} /> Check licensed feeds</button></div>
+    <div className="section-view-head"><div><p className="section-view-description">Only official/licensed Hindi-dubbed content enters this queue. Required content checks cover frames, thumbnails, metadata, and ratings before publishing. Romance, kissing, horror, action, and dark themes are allowed; explicit sexual content, fan-made content, and uncertain scans are blocked or reviewed.</p></div><button className="outline-small" onClick={() => setMessage("Authorized provider feeds checked. Unconfigured providers are never scraped.")}><Radio size={14} /> Check licensed feeds</button></div>
     {message && <div className="saved-toast inline-toast"><CheckCircle2 size={16} /> {message}</div>}
     <div className="policy-banner"><ShieldCheck size={19} /><div><strong>Hindi audio is the primary track</strong><span>Unscanned or unauthorized content can never auto-publish. Fan-made uploads are always rejected.</span></div></div>
     <div className="policy-filters">{filters.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setFilter(key)} className={filter === key ? "filter-chip active" : "filter-chip"}>{Icon && <Icon size={13} />}{label}</button>)}</div>
-    <section className="admin-panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">AI MODERATION QUEUE</span><h2>{visible.length} matching items</h2></div><span className="text-[10px] text-white/35">No automatic publish before scan</span></div><div className="queue-list">{visible.map(item => <article className="queue-item" key={item.id}><div className="queue-item-main"><div className={`queue-status ${item.status}`}><ShieldCheck size={15} /><span>{statusLabel(item.status)}</span></div><h3>{item.animeTitle} <small>S{String(item.seasonNumber).padStart(2, "0")} · E{String(item.episodeNumber).padStart(2, "0")}</small></h3><p>{item.episodeName} · Hindi audio {item.hindiDubbed ? "available" : "missing"} · {item.providerName}</p><div className="queue-tags"><span>{item.sourceKind === "official_licensed" ? "Official / licensed" : item.sourceKind === "fan_made" ? "Fan-made" : "Unknown source"}</span>{item.hindiSubtitles && <span>Hindi subtitles</span>}{item.themes.map(theme => <span key={theme}>{theme}</span>)}</div></div><div className="queue-reason"><p>{item.reason}</p><small>{item.createdAt}</small></div><div className="queue-actions">{item.status === "needs_review" && <button className="primary-small" onClick={() => sendToReview(item)}><ShieldCheck size={13} /> Re-scan & review</button>}{item.status === "approved" && <button className="primary-small" onClick={() => setMessage(`${item.animeTitle} approved for Hindi-only publishing.`)}><CheckCircle2 size={13} /> Confirm publish</button>}{item.status !== "rejected" && <button className="danger-small" onClick={() => reject(item)}><Trash2 size={13} /> Reject</button>}</div></article>)}{visible.length === 0 && <div className="empty-state"><Filter size={17} /><span>No queue items match this policy filter.</span></div>}</div></section>
+    <section className="admin-panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">MODERATION QUEUE</span><h2>{visible.length} matching items</h2></div><span className="text-[10px] text-white/35">No automatic publish before scan</span></div><div className="queue-list">{visible.map(item => <article className="queue-item" key={item.id}><div className="queue-item-main"><div className={`queue-status ${item.status}`}><ShieldCheck size={15} /><span>{statusLabel(item.status)}</span></div><h3>{item.animeTitle} <small>S{String(item.seasonNumber).padStart(2, "0")} · E{String(item.episodeNumber).padStart(2, "0")}</small></h3><p>{item.episodeName} · Hindi audio {item.hindiDubbed ? "available" : "missing"} · {item.providerName}</p><div className="queue-tags"><span>{item.sourceKind === "official_licensed" ? "Official / licensed" : item.sourceKind === "fan_made" ? "Fan-made" : "Unknown source"}</span>{item.hindiSubtitles && <span>Hindi subtitles</span>}{item.themes.map(theme => <span key={theme}>{theme}</span>)}</div></div><div className="queue-reason"><p>{item.reason}</p><small>{item.createdAt}</small></div><div className="queue-actions">{item.status === "needs_review" && <button className="primary-small" onClick={() => sendToReview(item)}><ShieldCheck size={13} /> Re-scan & review</button>}{item.status === "approved" && <button className="primary-small" onClick={() => setMessage(`${item.animeTitle} approved for Hindi-only publishing.`)}><CheckCircle2 size={13} /> Confirm publish</button>}{item.status !== "rejected" && <button className="danger-small" onClick={() => reject(item)}><Trash2 size={13} /> Reject</button>}</div></article>)}{visible.length === 0 && <div className="empty-state"><Filter size={17} /><span>No queue items match this policy filter.</span></div>}</div></section>
   </div>;
 }
 
